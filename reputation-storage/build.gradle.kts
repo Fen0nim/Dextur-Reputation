@@ -7,9 +7,9 @@ dependencies {
     implementation("com.google.code.gson:gson:2.14.0")
     implementation("net.kyori:adventure-text-serializer-plain:5.2.0")
     runtimeOnly("org.slf4j:slf4j-simple:2.0.17")
-    testImplementation("org.testcontainers:mariadb:1.21.3")
-    testImplementation("org.testcontainers:mysql:1.21.3")
-    testImplementation("org.testcontainers:junit-jupiter:1.21.3")
+    testImplementation("org.testcontainers:mariadb:1.21.4")
+    testImplementation("org.testcontainers:mysql:1.21.4")
+    testImplementation("org.testcontainers:junit-jupiter:1.21.4")
     testRuntimeOnly("org.slf4j:slf4j-simple:2.0.17")
     testRuntimeOnly("com.mysql:mysql-connector-j:9.5.0")
 }

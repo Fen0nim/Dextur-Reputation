@@ -1,6 +1,6 @@
 # Зависимости 1.0.1
 
-Версии закреплены Gradle STRICT lockfiles и gradle/verification-metadata.xml. Hotfix не меняет версии и lockfiles. В verification metadata добавлены точные недостающие POM/BOM/module checksums для холодного разрешения; прежние доверенные хеши сохранены, wildcard trust и отключения verification нет. Подробности сверки — в отчёте 1.0.1. Локально проверены direct declarations, cached POM metadata, scopes и состав итоговых JAR.
+Версии закреплены Gradle STRICT lockfiles и gradle/verification-metadata.xml. После hotfix для Docker 29 обновлены только тестовые модули Testcontainers и их контрольные суммы в Gradle. См. [диагностику SQL](BUILDING.md#docker-29-и-проверка-sql). В verification metadata добавлены точные недостающие POM/BOM/module checksums для холодного разрешения; прежние доверенные хеши сохранены, wildcard trust и отключения verification нет. Подробности сверки — в отчёте 1.0.1. Локально проверены direct declarations, cached POM metadata, scopes и состав итоговых JAR.
 
 | Компонент | Версия | Scope / упаковка | Лицензия по cached POM |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@
 | LuckPerms API | 5.4 | compileOnly/test, API/plugin не вложены | MIT |
 | JUnit | 5.13.4 | test only | upstream test tooling |
 | Mockito | 5.20.0 | test only | MIT |
-| Testcontainers | 1.21.3 | test only | MIT |
+| Testcontainers | 1.21.4 | test only | MIT |
 | MySQL Connector/J | 9.5.0 | Testcontainers readiness only, не main/CLI | GPLv2 + Universal FOSS Exception |
 
 Сохранение license/notice ресурсов зависимостей проверяется упаковкой; таблица не заменяет исходные лицензии и не объявляет неизвестную лицензию по предположению. Paper/PAPI предоставляются администратором отдельно. Native SQLite ограничен поддержкой драйвера/архитектуры; проверена Linux amd64.
