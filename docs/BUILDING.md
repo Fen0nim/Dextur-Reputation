@@ -54,3 +54,17 @@ Windows: `.\gradlew.bat :reputation-paper:shadowJar`. Это основной sh
 Dependency verification и STRICT locks включены. Не используйте `--dependency-verification off`, broad trust или удаление verification metadata. При неизвестном checksum сохраните отчёт, проверьте координаты/источник и точный файл. 1.0.1 дополняет конкретные недостающие checksums из холодного разрешения, не меняя версии зависимостей.
 
 Статус реально выполненных ОС и файловые ограничения — [отчёт 1.0.1](1.0.1_PORTABILITY_TEST_REPORT.md). Наличие CI job само по себе не подтверждает его удалённое исполнение.
+
+### Docker 29 и проверка SQL
+
+Если `docker info` проходит, а SQL-классы падают в `DockerClientProviderStrategy`, скачайте
+артефакт `release-sql` из GitHub Actions. В отчёте `reputation-storage/build/reports/tests/integrationTest/`
+откройте Standard error первого упавшего класса. Там виден ответ Docker на запрос клиента.
+В [запуске PR #1](https://github.com/Fen0nim/Dextur-Reputation/actions/runs/51503199839/job/159166524149)
+Docker 29.4.2 отклонил API 1.32 с HTTP 400, поскольку требовал как минимум 1.40.
+[Testcontainers 1.21.4](https://github.com/testcontainers/testcontainers-java/releases/tag/1.21.4)
+по умолчанию сначала [проверяет API 1.44](https://github.com/testcontainers/testcontainers-java/blob/1.21.4/core/src/main/java/org/testcontainers/dockerclient/DockerClientProviderStrategy.java#L412-L422).
+Версия закреплена в тестовых зависимостях storage. Для проверки выполните
+`./gradlew clean releaseCheck --no-build-cache` и проверьте результаты обеих СУБД.
+
+[Отчёт о проверке Testcontainers на Docker 29](DOCKER_29_TEST_REPORT.md)
