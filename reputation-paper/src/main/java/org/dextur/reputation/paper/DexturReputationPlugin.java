@@ -24,6 +24,8 @@ import org.dextur.reputation.storage.StorageManager;
 public final class DexturReputationPlugin extends JavaPlugin implements Listener {
     private final AtomicBoolean stopping = new AtomicBoolean();
     private volatile boolean ready;
+    private CoreBinding core;
+    private boolean cleaned;
     private ReputationApplication application;
     private Settings settings;
     private Messages messages;
@@ -63,7 +65,16 @@ public final class DexturReputationPlugin extends JavaPlugin implements Listener
     private final java.util.Set<java.util.concurrent.CompletableFuture<org.dextur.reputation.domain.VoterFacts>> pendingFacts=java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override public void onEnable() {
+        cleaned = false;
         stopping.set(false);
+        try {
+            core = new CoreBinding(this);
+            getServer().getPluginManager().registerEvents(core, this);
+        } catch (RuntimeException | LinkageError failure) {
+            coreFailed(failure.getClass().getSimpleName());
+            return;
+        }
+        final CoreBinding startup = core;
         org.dextur.reputation.domain.PlayerLanguage startupLanguage=org.dextur.reputation.domain.PlayerLanguage.ru_RU;
         try {
             defaults();
@@ -149,17 +160,31 @@ public final class DexturReputationPlugin extends JavaPlugin implements Listener
         Path dataDirectory = getDataFolder().toPath();
         application.submit(() -> { storage.protection(protectionRules);storage.tiers(tierRules);storage.recovery(recoveryRules);storage.features(featureRules);storage.investigation(administrationRules);storage.open(dataDirectory, settings, System.getenv()); return null; })
                 .whenComplete((ignored, error) -> onMain(() -> {
+                    if (startup != core || stopping.get() || !isEnabled()) return;
                     if (error != null) {
                         getComponentLogger().error(messages.render(settings.defaultLanguage(), "storage-failed",
                                 Map.of("type", settings.storage().type().name(), "error", root(error).getClass().getSimpleName())));
                         getServer().getPluginManager().disablePlugin(this);
                         return;
                     }
-                    getServer().getServicesManager().register(ReputationService.class, application, this, ServicePriority.Normal);
-                    getServer().getServicesManager().register(org.dextur.reputation.api.VotingService.class,voting,this,ServicePriority.Normal);
-                    getServer().getServicesManager().register(org.dextur.reputation.api.TierService.class,tiers,this,ServicePriority.Normal);
-                    getServer().getServicesManager().register(org.dextur.reputation.api.RecoveryService.class,recovery,this,ServicePriority.Normal);
-                    getServer().getServicesManager().register(org.dextur.reputation.api.ReputationPolicyService.class,policies,this,ServicePriority.Normal);
+                    try {
+                        // Each registration can synchronously trigger another plugin's disable.
+                        startup.check();
+                        getServer().getServicesManager().register(ReputationService.class, application, this, ServicePriority.Normal);
+                        startup.check();
+                        getServer().getServicesManager().register(org.dextur.reputation.api.VotingService.class,voting,this,ServicePriority.Normal);
+                        startup.check();
+                        getServer().getServicesManager().register(org.dextur.reputation.api.TierService.class,tiers,this,ServicePriority.Normal);
+                        startup.check();
+                        getServer().getServicesManager().register(org.dextur.reputation.api.RecoveryService.class,recovery,this,ServicePriority.Normal);
+                        startup.check();
+                        getServer().getServicesManager().register(org.dextur.reputation.api.ReputationPolicyService.class,policies,this,ServicePriority.Normal);
+                        startup.publish(application);
+                        startup.check();
+                    } catch (RuntimeException | LinkageError failure) {
+                        coreFailed(failure.getClass().getSimpleName());
+                        return;
+                    }
                     ready = true;
                     getServer().getScheduler().runTaskTimer(this,policyEffects::tick,20L,20L);
                     getServer().getScheduler().runTaskTimer(this,recoveryActivity::tick,20L,20L);
@@ -309,12 +334,33 @@ public final class DexturReputationPlugin extends JavaPlugin implements Listener
         while (error.getCause() != null && error.getCause() != error) error = error.getCause();
         return error;
     }
+    void coreFailed(String reason) {
+        if (stopping.getAndSet(true)) return;
+        ready = false;
+        getComponentLogger().error(net.kyori.adventure.text.Component.text(
+                "DexturCore недоступен или конфликт регистрации. Репутация отключена. / "
+                + "DexturCore unavailable or registration conflict. Reputation disabled. (" + reason + ")",
+                net.kyori.adventure.text.format.NamedTextColor.RED));
+        getServer().getPluginManager().disablePlugin(this);
+    }
+
     @Override public void onDisable() {
+        if (cleaned) return;
+        cleaned = true;
+        stopping.set(true);
+        ready = false;
+        if (core != null) {
+            try { core.close(); }
+            catch (RuntimeException | LinkageError failure) {
+                getLogger().warning("Ошибка снятия профилей / Profile cleanup failed: " + failure.getClass().getSimpleName());
+            }
+            core = null;
+        }
+        getServer().getServicesManager().unregisterAll(this);
         if(investigation!=null)investigation.close();
         if(investigationGui!=null)investigationGui.closeAll();
         if(policyEffects!=null)policyEffects.close();
         if(recoveryActivity!=null)recoveryActivity.close();
-        stopping.set(true); ready = false;
         if(protectionAdministration!=null) protectionAdministration.stop();
         if(permissionSync!=null)permissionSync.close();
         if(display!=null)display.close();
@@ -327,7 +373,6 @@ public final class DexturReputationPlugin extends JavaPlugin implements Listener
         pendingFacts.forEach(future->future.completeExceptionally(new IllegalStateException("Plugin stopping")));
         getServer().getScheduler().cancelTasks(this);
         HandlerList.unregisterAll((org.bukkit.plugin.Plugin) this);
-        getServer().getServicesManager().unregisterAll(this);
         if (placeholders != null) { placeholders.unregister(); placeholders = null; }
         if (application != null) {
             try { application.close(); }

@@ -1,6 +1,6 @@
 # Совместимость
 
-Поддерживаемая цель: Paper **26.2**, JDK **25**, API **26.2.build.134-stable**,
+Поддерживаемая цель: Paper **26.2**, JDK **25**, API **26.2.build.135-stable**,
 Adventure/MiniMessage **5.2.0**. `plugin.yml` использует `api-version: '26.2'`.
 Автоматические интеграционные тесты: MariaDB **11.4.8**, MySQL **8.4.7**,
 MariaDB Connector/J **3.5.6**, HikariCP **6.3.0**. Сборка: Gradle **9.7.0**.

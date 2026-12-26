@@ -20,7 +20,7 @@ for name in ['DexturReputation.jar','DexturReputation-StorageAdmin.jar']:
  with zipfile.ZipFile(path) as z:
   names=z.namelist();duplicates=[n for n,c in Counter(names).items() if c>1];assert not duplicates,duplicates
   manifest=z.read('META-INF/MANIFEST.MF').decode();assert 'Implementation-Version: '+a.version in manifest and 'Specification-Version: 1.0' in manifest
-  forbidden=('org/dextur/reputation/probe/','org/junit/','org/mockito/','org/testcontainers/','me/clip/placeholderapi/','net/luckperms/')
+  forbidden=('org/dexturcore/','org/dextur/reputation/probe/','org/junit/','org/mockito/','org/testcontainers/','me/clip/placeholderapi/','net/luckperms/')
   assert not [n for n in names if n.startswith(forbidden)]
   test_classes=[str(t).split('/src/test/java/',1)[1][:-5] for t in root.glob('*/src/test/java/**/*.java')]
   assert not [n for n in names if n.endswith('.class') and any(n==t+'.class' or n.startswith(t+'$') for t in test_classes)]
@@ -28,7 +28,7 @@ for name in ['DexturReputation.jar','DexturReputation-StorageAdmin.jar']:
   if name=='DexturReputation.jar':
    descriptor=z.read('plugin.yml').decode();assert "version: '"+a.version+"'" in descriptor
    assert "api-version: '26.2'" in descriptor and 'main: org.dextur.reputation.paper.DexturReputationPlugin' in descriptor
-   assert 'depend:' not in descriptor.replace('softdepend:','')
+   assert re.findall(r'^depend: (.*)$', descriptor, re.M) == ['[DexturCore]']
   else:
    assert 'plugin.yml' not in names and 'paper-plugin.yml' not in names
    assert not [n for n in names if n.startswith(('org/dextur/reputation/paper/','org/bukkit/','io/papermc/'))]

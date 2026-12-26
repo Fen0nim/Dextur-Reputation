@@ -39,7 +39,7 @@ docker info
 
 Windows: `.\gradlew.bat :reputation-paper:shadowJar`. Это основной shaded Paper JAR, а не неполный module JAR. Команда упаковки не заменяет тестирование перед выпуском.
 
-Результат обычной сборки: `reputation-paper/build/libs/DexturReputation.jar`. Только этот JAR устанавливайте в Paper `plugins`. `DexturReputation-StorageAdmin.jar` — отдельный offline CLI; QA probe не нужен для сборки или установки плагина.
+Результат обычной сборки: `reputation-paper/build/libs/DexturReputation.jar`. Устанавливайте его вместе с DexturCore-1.0.0.jar в Paper `plugins`. `DexturReputation-StorageAdmin.jar` — отдельный offline CLI; QA probe не нужен для сборки или установки плагина.
 
 ## Диагностика
 
@@ -68,3 +68,7 @@ Docker 29.4.2 отклонил API 1.32 с HTTP 400, поскольку треб
 `./gradlew clean releaseCheck --no-build-cache` и проверьте результаты обеих СУБД.
 
 [Отчёт о проверке Testcontainers на Docker 29](DOCKER_29_TEST_REPORT.md)
+
+## Обязательный Core в рабочей ветке
+
+В репозитории сохранён исходный артефакт `reputation-paper/libs/dexturcore-api-1.0.0.jar` из [DexturCore 992da9a](https://github.com/Fen0nim/DexturCore/tree/992da9aab52534bc1f1bbe952fac107b57a764b0). Он доступен в обычном checkout и в CI без второго токена. Воспроизведение в чистой копии указанного Core на JDK 25 — `./gradlew :api:jar`, затем сравнить `api/build/libs/dexturcore-api-1.0.0.jar` с локальным файлом побайтно. Контрольная сумма SHA-256 — `50e5ff58118bf5abcd7bcb6b3b95ebea285940c21f23ff2209da2b283ae1cddb`. Задача `:reputation-paper:verifyCoreApi` проверяет её перед компиляцией. Используется compileOnly и отдельный тестовый classpath. Не загружать этот файл в plugins, Maven или дистрибутив. На сервере API поставляет только DexturCore.

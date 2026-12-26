@@ -4,6 +4,7 @@ main: org.dextur.reputation.paper.DexturReputationPlugin
 api-version: '26.2'
 description: Reputation, voting, recovery, policies and administration for Paper
 load: POSTWORLD
+depend: [DexturCore]
 softdepend: [PlaceholderAPI, LuckPerms, TAB]
 commands:
   dexturreputation:

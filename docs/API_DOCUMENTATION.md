@@ -184,3 +184,18 @@ Private `/repadmin` investigation/moderation and GUI, administration.yml and sch
 Phase 8 не добавляет публичных gameplay API types и сохраняет все 41 прежний class file побайтово. Новые CommandInput и release QA helpers не являются API. `JsonStorage.LimitException` относится к backend maintenance diagnostics, StorageAdmin verify — к offline эксплуатации; storage/internal investigation contracts не зарегистрированы как публичные Bukkit services. Hidden Trust/evidence не становятся public placeholders.
 
 В 1.x существующие record components/signatures и семантика сохраняются; совместимые расширения добавляются отдельными типами/default методами. Любое несовместимое изменение требует отдельного major release и документации. Локальные after-commit events не являются durable distributed outbox: callback failure не отменяет сохранённую операцию и не мешает остальным observers, но процессный crash может прервать доставку. Источник истины — durable state/revisions, внешние consumers должны быть идемпотентными.
+
+## Обнаружение профилей через Core v1
+
+Сборка этой ветки требует DexturCore. Для необязательной связи из другого модуля укажите `depend: [DexturCore]`, `softdepend: [DexturReputation]` и изолируйте классы нативного API до проверки доступности. Пример с жёсткой зависимостью выше относится к потребителям, которым Reputation необходим для всей работы.
+
+После открытия хранилища и регистрации нативных служб владелец DexturReputation публикует только `reputation.profile` версии 1.0.0 с функцией `profile.get`. Запрос на главном потоке:
+
+```java
+var need = new CoreApi.Need("DexturReputation", "reputation.profile",
+        new CoreApi.Version(1, 0, 0), Set.of("profile.get"));
+```
+
+Подпишитесь через `core.watch`, сразу перечитайте `core.inspect(need)`, заранее свяжите `Runnable close = handle::close`. Только COMPATIBLE позволяет проверить единственного актуального нативного поставщика ReputationService, его владельца, загрузчик, ABI и права перед действием. Обновляйте связь при изменении экземпляра Core, поколения или нативного поставщика. Поздние ответы старой связи исключайте из интерфейса. При ABSENT, INCOMPATIBLE, MISSING_CAPABILITY и нативном отказе закройте зависимое действие. Не вызывайте getProfile для проверки доступности, он может создать профиль.
+
+Каталог не получает снимки, Trust или полномочия. VotingService, TierService, RecoveryService и ReputationPolicyService остаются нативными. Объявление профилей ничего не гарантирует о доступности уровня. События после commit и идентификаторы операций принадлежат Reputation. Версии плагина, CoreApi и объявления независимы.
