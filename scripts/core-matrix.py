@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 from pathlib import Path
+import os
 import queue
+import zipfile
 import shutil
 import sqlite3
 import subprocess
@@ -12,12 +14,37 @@ import time
 from core_runtime import install_core
 
 ROOT = Path(__file__).resolve().parents[1]
-MODES = ("old", "absent", "failed", "duplicate", "split", "revoke", "late", "pending")
+MODES = ("old", "absent", "failed", "duplicate", "split", "revoke", "late", "pending", "incompatible", "publish-failure")
 
 
 def verify(path, digest):
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise ValueError(f"Unexpected SHA-256: {path}")
+
+
+def negative_consumer(args, root, mode, jar, destination):
+    """Compile only a disposable consumer variant. Never alter the verified Core runtime."""
+    if not args.libraries:
+        raise ValueError("Supply --libraries from the verified Paper solo run")
+    relative = "org/dextur/reputation/paper/CoreBinding"
+    source = (ROOT / "reputation-paper/src/main/java" / (relative + ".java")).read_text()
+    if mode == "incompatible":
+        needle = "MINIMUM = new CoreApi.Version(1, 0, 0)"
+        replacement = "MINIMUM = new CoreApi.Version(2, 0, 0)"
+    else:
+        needle = "var handle = registration.getProvider().publish(PROFILE);"
+        replacement = "registration.getProvider().publish(PROFILE); " + needle
+    if source.count(needle) != 1:
+        raise AssertionError("Fixture no longer matches the consumer")
+    test_source = root / "CoreBinding.java"
+    test_source.write_text(source.replace(needle, replacement))
+    cp = [jar, args.core, *args.libraries.rglob("*.jar")]
+    subprocess.run(["javac", "-proc:none", "--release", "25", "-d", str(root),
+                    "-cp", os.pathsep.join(map(str, cp)), str(test_source)], check=True)
+    name = relative + ".class"
+    with zipfile.ZipFile(jar) as original, zipfile.ZipFile(destination, "w") as variant:
+        for item in original.infolist():
+            variant.writestr(item, (root / name).read_bytes() if item.filename == name else original.read(item))
 
 
 def run(args, mode):
@@ -35,7 +62,11 @@ def run(args, mode):
         if mode != "absent":
             install_core(plugins, args.core)
         jar = args.old if mode == "old" else ROOT / "reputation-paper/build/libs/DexturReputation.jar"
-        shutil.copyfile(jar, plugins / "DexturReputation.jar")
+        negative = mode in ("incompatible", "publish-failure")
+        if negative:
+            negative_consumer(args, root, mode, jar, plugins / "DexturReputation.jar")
+        else:
+            shutil.copyfile(jar, plugins / "DexturReputation.jar")
         fault = mode in ("duplicate", "split", "revoke", "pending")
         if fault:
             verify(args.probe, "84ef69ab9ace188e02fcf858669cd1afd7b03d3317943c369fcd14a2e5c72cff")
@@ -49,7 +80,7 @@ def run(args, mode):
         if mode in ("late", "pending"):
             (config / "storage").mkdir(parents=True)
             storage = (ROOT / "reputation-paper/src/main/resources/storage.yml").read_text()
-            (config / "storage.yml").write_text(storage.replace("type: JSON", "type: SQLITE"))
+            (config / "storage.yml").write_text(storage.replace("type: JSON", "type: SQLITE").replace("busy-timeout-ms: 5000", "busy-timeout-ms: 30000"))
             lock = sqlite3.connect(config / "storage/reputation.sqlite")
             lock.execute("BEGIN EXCLUSIVE")
         proc = subprocess.Popen(["java", "-XX:ActiveProcessorCount=2", "-XX:TieredStopAtLevel=1",
@@ -93,14 +124,19 @@ def run(args, mode):
                     expect("DexturCore services=0 ")
                     if mode == "late":
                         lock.rollback()
-                if mode == "failed":
+                if negative:
+                    expect("Reputation disabled.")
+                    expect("STOPPED:")
+                    if mode == "incompatible" and (config / "config.yml").exists():
+                        raise AssertionError("Bootstrap wrote configuration")
+                elif mode == "failed":
                     expect("Хранилище JSON не запущено")
                     expect("STOPPED:")
                 elif mode != "pending":
                     expect("READY: ReputationService")
                 if mode != "pending":
                     send("dexturcore")
-                    count = 0 if mode in ("old", "failed") else 1
+                    count = 0 if negative or mode in ("old", "failed") else 1
                     expect(f"DexturCore services={count} subscriptions={int(fault)} observerFailures=0")
                 if fault:
                     action = "revoke" if mode == "pending" else mode
@@ -115,7 +151,7 @@ def run(args, mode):
                 raise RuntimeError("Shutdown failure")
             reader.join()
             text = log.read_text()
-            if mode in ("absent", "failed", "pending") and "READY: ReputationService" in text:
+            if (negative or mode in ("absent", "failed", "pending")) and "READY: ReputationService" in text:
                 raise AssertionError("Unexpected readiness")
             if mode != "absent" and "Core stopped services=0 subscriptions=0 observerFailures=0" not in text:
                 raise AssertionError("Core leak")
@@ -135,6 +171,7 @@ if __name__ == "__main__":
     parser.add_argument("--accept-eula", action="store_true", required=True)
     for key in ("paper", "mojang", "core", "probe", "old", "output"):
         parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--libraries", type=Path)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     args = parser.parse_args()
     verify(args.paper, "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1")

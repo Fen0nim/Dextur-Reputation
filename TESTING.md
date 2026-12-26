@@ -18,7 +18,7 @@ python3 scripts/audit-release.py --baseline-jar "$OLD"
 Укажите абсолютные пути PAPER, MOJANG, OLD, CORE и PROBE к Paper 135, Mojang 26.2, предыдущему DexturReputation.jar, DexturCore-1.0.0.jar и CoreProbe-1.0.0.jar. Переменная QA указывает на каталог вне репозитория. Только с принятым EULA и на локальном изолированном стенде:
 
 ```sh
-python3 scripts/core-matrix.py --accept-eula --paper "$PAPER" --mojang "$MOJANG" --core "$CORE" --probe "$PROBE" --old "$OLD" --output "$QA/matrix"
+python3 scripts/core-matrix.py --accept-eula --paper "$PAPER" --mojang "$MOJANG" --core "$CORE" --probe "$PROBE" --old "$OLD" --libraries "$SOLO/libraries" --output "$QA/matrix"
 python3 scripts/paper-smoke.py --accept-eula --paper-jar "$PAPER" --mojang-cache "$MOJANG" --core-jar "$CORE" --directory "$QA/json" --storage-type JSON --voting
 python3 scripts/paper-smoke.py --accept-eula --paper-jar "$PAPER" --mojang-cache "$MOJANG" --core-jar "$CORE" --directory "$QA/sqlite" --storage-type SQLITE
 ```
@@ -28,3 +28,5 @@ python3 scripts/paper-smoke.py --accept-eula --paper-jar "$PAPER" --mojang-cache
 ## Откат
 
 На остановленном сервере сохраните данные, журналы, настройки и обе сборки. Верните проверенный предыдущий Reputation и совместимый Core с учётом зависимостей остальных модулей. Не сбрасывайте хранилище и не повторяйте принятые операции. Проверьте готовность и прежний нативный API. Этот этап не меняет схему данных.
+
+SOLO указывает на каталог отдельного прогона Core solo с проверенным Paper. Для отрицательных сценариев скрипт компилирует во временном каталоге два изолированных варианта потребителя с помощью javac и библиотек этого прогона. Первый запрашивает CoreApi 2.0.0, второй намеренно дублирует публикацию. В обоих случаях используется неизменённый Core с проверенным SHA-256. Ожидается остановка Reputation без READY и остаточных объявлений. Временные JAR не используются за пределами теста.
