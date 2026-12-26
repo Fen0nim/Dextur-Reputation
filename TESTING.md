@@ -15,7 +15,7 @@ python3 scripts/audit-release.py --baseline-jar "$OLD"
 
 ## Paper отдельно
 
-Укажите абсолютные пути PAPER, MOJANG, OLD, CORE и PROBE к Paper 135, Mojang 26.2, предыдущему DexturReputation.jar, DexturCore-1.0.0.jar и CoreProbe-1.0.0.jar. Переменная QA указывает на каталог вне репозитория. Только с принятым EULA и на локальном изолированном стенде:
+Укажите абсолютные пути PAPER, MOJANG, OLD, CORE и PROBE к Paper 135, Mojang 26.2, предыдущему DexturReputation.jar, DexturCore-1.0.0.jar и CoreProbe-1.0.0.jar. Для повторного запуска можно передать --paper-cache "$SOLO" из проверенного прогона Paper, чтобы использовать уже подготовленные libraries и versions. Переменная QA указывает на каталог вне репозитория. Только с принятым EULA и на локальном изолированном стенде:
 
 ```sh
 python3 scripts/core-matrix.py --accept-eula --paper "$PAPER" --mojang "$MOJANG" --core "$CORE" --probe "$PROBE" --old "$OLD" --libraries "$SOLO/libraries" --output "$QA/matrix"

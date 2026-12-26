@@ -11,7 +11,7 @@ val verifyCoreApi = tasks.register("verifyCoreApi") {
     inputs.file(coreApi)
     doLast {
         val hash = HexFormat.of().formatHex(
-            MessageDigest.getInstance("SHA-256").digest(coreApi.asFile.readBytes()))
+            MessageDigest.getInstance("SHA-256").digest(inputs.files.singleFile.readBytes()))
         check(hash == "50e5ff58118bf5abcd7bcb6b3b95ebea285940c21f23ff2209da2b283ae1cddb") {
             "Unexpected DexturCore API SHA-256: $hash"
         }

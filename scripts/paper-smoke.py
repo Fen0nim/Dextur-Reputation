@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--protection", action="store_true", help="Exercise Phase 3 fractional voting, pending review, private Trust CAS and restart with three real local clients")
     parser.add_argument("--phase3-json-fixture", type=Path, help="Preserved real Phase 3 format-3 snapshot, upgraded with --tiers")
     parser.add_argument("--phase2-json-fixture", type=Path, help="Import a preserved real Phase 2 format-2 snapshot through offline StorageAdmin before Paper startup")
+    parser.add_argument("--paper-cache", type=Path, help="Reuse libraries and versions from a trusted isolated solo run")
     parser.add_argument("--core-jar", type=Path, required=True)
     args = parser.parse_args()
     if sum((args.voting,args.protection,args.tiers,args.recovery,args.policies,args.administration))>1:
@@ -77,6 +78,9 @@ def main():
         urllib.request.urlretrieve(PAPER_URL, paper)
     if hashlib.sha256(paper.read_bytes()).hexdigest() != PAPER_HASH:
         raise RuntimeError("Paper checksum mismatch")
+    if args.paper_cache:
+        for folder in ("libraries", "versions"):
+            shutil.copytree(args.paper_cache / folder, directory / folder)
     if args.mojang_cache:
         with zipfile.ZipFile(paper) as archive:
             expected, _, filename = archive.read("META-INF/download-context").decode().strip().split("\t")

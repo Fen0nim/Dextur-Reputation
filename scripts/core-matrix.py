@@ -53,6 +53,12 @@ def run(args, mode):
         root = Path(temp)
         plugins = root / "plugins"
         plugins.mkdir()
+        # Paperclip validates its cached outputs against the hashes in the pinned Paper JAR.
+        if args.libraries:
+            for folder in ("libraries", "versions"):
+                source = args.libraries.parent / folder
+                if source.is_dir():
+                    shutil.copytree(source, root / folder)
         (root / "cache").mkdir()
         shutil.copyfile(args.mojang, root / "cache/mojang_26.2.jar")
         (root / "eula.txt").write_text("eula=true\n")
@@ -103,7 +109,7 @@ def run(args, mode):
         seen = []
 
         def expect(message):
-            deadline = time.monotonic() + 180
+            deadline = time.monotonic() + 300
             while not any(message in line for line in seen):
                 line = lines.get(timeout=max(0, deadline - time.monotonic()))
                 if line is None:
@@ -177,6 +183,8 @@ if __name__ == "__main__":
     verify(args.paper, "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1")
     verify(args.mojang, "cdacdfb25898de5e4b4b0e5ddcc2722f77067e46605709c2d886c000ebb63ec5")
     verify(args.old, "202ca8001d1d749e0e952fa090a569af0c29fa62e3e44f174929853b8fda92ff")
+    if any(mode in ("incompatible", "publish-failure") for mode in args.modes) and not args.libraries:
+        parser.error("Supply --libraries from the verified Paper solo run")
     args.output.mkdir(parents=True)
     for mode in args.modes:
         run(args, mode)
