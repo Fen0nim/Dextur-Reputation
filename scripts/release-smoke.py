@@ -19,7 +19,7 @@ import sqlite3
 import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[1]
-PAPER_SHA = "3cce0a4922baf79bd8e1275ee5ff9f073f24675770e09b0d4be9442d513e7a6b"
+PAPER_SHA = "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1"
 PAPI_SHA = "fde03259f5af6938f3c33eeb4d814000a1adabf1d2304ce14970be81f609a437"
 LP_SHA = "09d07b68965717976d2bab2f8d10436676f7c68d90bf6d24628cc0e5228bf406"
 
@@ -40,6 +40,7 @@ def main():
     parser.add_argument("--placeholderapi-jar", type=Path)
     parser.add_argument("--luckperms-jar", type=Path)
     parser.add_argument("--historical-data", type=Path, help="Retained genuine plugin data folder (JSON or SQLite)")
+    parser.add_argument("--core-jar", type=Path, required=True)
     args = parser.parse_args()
     directory = args.directory.resolve()
     if not args.accept_eula:
@@ -49,6 +50,8 @@ def main():
     directory.mkdir(parents=True, exist_ok=True)
     plugins = directory / "plugins"
     plugins.mkdir()
+    from core_runtime import install_core
+    install_core(plugins, args.core_jar)
     config = plugins / "DexturReputation"
     artifacts = args.artifacts_directory.resolve()
     proof = {"storage": args.storage_type, "engine": args.database_engine if args.storage_type == "MYSQL" else args.storage_type,

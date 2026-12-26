@@ -16,7 +16,7 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PAPER_SHA = "3cce0a4922baf79bd8e1275ee5ff9f073f24675770e09b0d4be9442d513e7a6b"
+PAPER_SHA = "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1"
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--paper-jar', type=Path, required=True)
     parser.add_argument('--mojang-cache', type=Path, required=True)
     parser.add_argument('--storage-type', choices=['JSON', 'SQLITE'], default='JSON')
+    parser.add_argument("--core-jar", type=Path, required=True)
     args = parser.parse_args()
     directory = args.directory.resolve()
     if not args.accept_eula or directory == ROOT or ROOT in directory.parents or directory.exists() and any(directory.iterdir()):
@@ -37,6 +38,8 @@ def main():
     directory.mkdir(parents=True, exist_ok=True)
     plugins = directory / 'plugins'
     plugins.mkdir()
+    from core_runtime import install_core
+    install_core(plugins, args.core_jar)
     artifacts = ROOT / 'reputation-paper/build/libs'
     hashes = {}
     for name in ['DexturReputation.jar', 'DexturReputationProbe.jar']:

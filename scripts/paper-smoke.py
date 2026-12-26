@@ -13,8 +13,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-PAPER_HASH = "3cce0a4922baf79bd8e1275ee5ff9f073f24675770e09b0d4be9442d513e7a6b"
-PAPER_URL = f"https://fill-data.papermc.io/v1/objects/{PAPER_HASH}/paper-26.2-134.jar"
+PAPER_HASH = "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1"
+PAPER_URL = f"https://fill-data.papermc.io/v1/objects/{PAPER_HASH}/paper-26.2-135.jar"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--protection", action="store_true", help="Exercise Phase 3 fractional voting, pending review, private Trust CAS and restart with three real local clients")
     parser.add_argument("--phase3-json-fixture", type=Path, help="Preserved real Phase 3 format-3 snapshot, upgraded with --tiers")
     parser.add_argument("--phase2-json-fixture", type=Path, help="Import a preserved real Phase 2 format-2 snapshot through offline StorageAdmin before Paper startup")
+    parser.add_argument("--core-jar", type=Path, required=True)
     args = parser.parse_args()
     if sum((args.voting,args.protection,args.tiers,args.recovery,args.policies,args.administration))>1:
         parser.error("Run --voting, --protection, --tiers --recovery and --policies separately")
@@ -88,6 +89,8 @@ def main():
     plugins = directory / "plugins"
     config = plugins / "DexturReputation"
     config.mkdir(parents=True)
+    from core_runtime import install_core
+    install_core(plugins, args.core_jar)
     for name in ("DexturReputation.jar", "DexturReputationProbe.jar"):
         shutil.copyfile(artifacts / name, plugins / name)
     resources = ROOT / "reputation-paper/src/main/resources"

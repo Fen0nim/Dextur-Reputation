@@ -11,7 +11,7 @@
 | Gson | 2.14.0 | implementation | Apache 2.0 |
 | Adventure/MiniMessage/plain | 5.2.0 | application API; Paper предоставляет runtime | MIT |
 | SLF4J simple | 2.0.17 | offline CLI runtime; исключён из main shaded JAR | inherited metadata |
-| Paper API | 26.2.build.134-stable | compileOnly/test; сервер не вложен | direct POM не объявляет |
+| Paper API | 26.2.build.135-stable | compileOnly/test; сервер не вложен | direct POM не объявляет |
 | PlaceholderAPI | 2.12.3 | compileOnly/test, full plugin не вложен | direct POM не объявляет |
 | LuckPerms API | 5.4 | compileOnly/test, API/plugin не вложены | MIT |
 | JUnit | 5.13.4 | test only | upstream test tooling |

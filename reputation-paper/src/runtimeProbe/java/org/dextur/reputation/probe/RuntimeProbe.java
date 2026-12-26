@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.Set;
+import org.dexturcore.api.CoreApi;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -17,16 +19,29 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 /** Isolated real-server assertions. Success requires the explicit PROBE_PASS marker. */
 public final class RuntimeProbe extends JavaPlugin {
     private static final UUID PLAYER = UUID.fromString("1222bc3d-d4e5-4678-9abc-1234567890ab");
+    private final CoreApi.Need profile = new CoreApi.Need("DexturReputation", "reputation.profile",
+            new CoreApi.Version(1, 0, 0), Set.of("profile.get"));
+
     @Override public void onEnable() {
         new BukkitRunnable() {
             int attempts;
             @Override public void run() {
                 ReputationService service = getServer().getServicesManager().load(ReputationService.class);
+                var directory = getServer().getServicesManager().load(CoreApi.class);
+                var status = directory.inspect(profile);
                 if (service == null) {
+                    if (status.state() != CoreApi.State.ABSENT) {
+                        cancel(); fail(new AssertionError("Premature publication")); return;
+                    }
                     if (++attempts > 30) { cancel(); fail(new IllegalStateException("API registration timed out")); }
                     return;
                 }
                 cancel();
+                if (status.state() != CoreApi.State.COMPATIBLE || status.generation() <= 0
+                        || !status.offer().orElseThrow().equals(new CoreApi.Offer(profile.service(), profile.minimum(), profile.required()))) {
+                    fail(new AssertionError("Incorrect profile offer")); return;
+                }
+                getLogger().info("PROFILE_OFFER_PASS generation=" + status.generation());
                 if(Boolean.getBoolean("dextur.probe.ux-polish")) {
                     new UxPolishRuntimeProbe(RuntimeProbe.this).start(()->{try{finish(null);}catch(Throwable failure){fail(failure);}},RuntimeProbe.this::fail);return;
                 }
@@ -127,7 +142,10 @@ public final class RuntimeProbe extends JavaPlugin {
         Class<org.dextur.reputation.api.RecoveryService> recoveryApi=org.dextur.reputation.api.RecoveryService.class;
         Class<org.dextur.reputation.api.TierService> tierApi=org.dextur.reputation.api.TierService.class;
         var target = getServer().getPluginManager().getPlugin("DexturReputation");
+        var directory = getServer().getServicesManager().load(CoreApi.class);
         getServer().getPluginManager().disablePlugin(target);
+        getServer().getPluginManager().disablePlugin(target);
+        if (directory.inspect(profile).state() != CoreApi.State.ABSENT) throw new AssertionError("Profile offer leaked");
         for(var player:getServer().getOnlinePlayers()) {
             var holder=player.getOpenInventory().getTopInventory().getHolder();
             if(holder!=null&&(holder.getClass().getName().endsWith("VotingGui$Session")||holder.getClass().getName().endsWith("ReasonHistoryGui$Session")||holder.getClass().getName().endsWith("RecoveryGui$Session")||holder.getClass().getName().endsWith("PolicyEffects$Panel")||holder.getClass().getName().endsWith("InvestigationGui$Session"))) throw new AssertionError("GUI remained open after listener cleanup");
